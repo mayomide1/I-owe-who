@@ -14,15 +14,19 @@ const App = () => {
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [editingId, setEditingId] = useState(null);
+  const [loading, setLoading] = useState(false);
 
   const url = import.meta.env.VITE_API_URL || "https://i-owe-who.onrender.com";
 
   async function renderPeople() {
     try {
+      setLoading(true);
       const response = await axios.get(`${url}/people`);
       setTransactions(response.data);
     } catch (error) {
       console.error("Error fetching data:", error.message);
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -50,9 +54,7 @@ const App = () => {
 
   async function deletePerson(id) {
     try {
-      const confirmed = confirm(
-        "Are you sure you want to delete this person?",
-      );
+      const confirmed = confirm("Are you sure you want to delete this person?");
       if (!confirmed) return;
       await axios.delete(`${url}/people/${id}`);
       renderPeople();
@@ -76,7 +78,7 @@ const App = () => {
         alert("Enter an amount");
         return;
       }
-      setSubmitting(true)
+      setSubmitting(true);
       const payload = { amount, note, label };
       await axios.post(`${url}/people/${id}/notifications`, payload);
       alert("Saved successfully");
@@ -88,8 +90,8 @@ const App = () => {
       setLabel("");
     } catch (error) {
       console.error("Error fetching data:", error.message);
-    }finally{
-      setSubmitting(false)
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -110,24 +112,24 @@ const App = () => {
   }
 
   async function editNotification(personId, notificationId) {
-    try{
-    setSubmitting(true);
-    const payload = { amount, note };
-    await axios.put(
-      `${url}/people/${personId}/notifications/${notificationId}`,
-      payload
-    );
-    await renderNotification(personId);
-    await renderPeople();
-    setEditingId(null);
-    setOpenInput(false);
-    setAmount("");
-    setNote("");
-    setLabel("");
-    }catch(error){
-      console.error("Erro fething data", error.message)
-    }finally{
-      setSubmitting(false)
+    try {
+      setSubmitting(true);
+      const payload = { amount, note };
+      await axios.put(
+        `${url}/people/${personId}/notifications/${notificationId}`,
+        payload,
+      );
+      await renderNotification(personId);
+      await renderPeople();
+      setEditingId(null);
+      setOpenInput(false);
+      setAmount("");
+      setNote("");
+      setLabel("");
+    } catch (error) {
+      console.error("Erro fething data", error.message);
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -164,6 +166,8 @@ const App = () => {
               )}
             </button>
           </div>
+
+          {loading && <h2 className="card-name">Loading...</h2>}
 
           <div className="cards">
             {transactions.map((transaction) => {
@@ -250,7 +254,9 @@ const App = () => {
 
             {openInput && (
               <div className="input-panel">
-                <h2 className="input-panel-title">{editingId ? "Edit Transaction" : `Enter Money ${label}`}</h2>
+                <h2 className="input-panel-title">
+                  {editingId ? "Edit Transaction" : `Enter Money ${label}`}
+                </h2>
                 <input
                   className="input-field"
                   type="number"
@@ -269,19 +275,21 @@ const App = () => {
                   className="btn btn-primary"
                   onClick={(e) => {
                     e.stopPropagation();
-                      if (editingId) {
-                        editNotification(selectedPerson._id, editingId);
-                      } else {
-                        saveNotification(selectedPerson._id);
-                      }
+                    if (editingId) {
+                      editNotification(selectedPerson._id, editingId);
+                    } else {
+                      saveNotification(selectedPerson._id);
+                    }
                   }}
                 >
-                {submitting ? ("Saving..") : ("Save")}
+                  {submitting ? "Saving.." : "Save"}
                 </button>
                 <button
-                className="btn btn-primary"
-                onClick={() => setOpenInput(false)}
-                >Close</button>
+                  className="btn btn-primary"
+                  onClick={() => setOpenInput(false)}
+                >
+                  Close
+                </button>
               </div>
             )}
           </div>
@@ -304,15 +312,16 @@ const App = () => {
                       ₦{Number(notif.amount).toLocaleString()}
                     </h3>
                     <div className="history-actions">
-                      <button 
-                      className="btn btn-sm btn-secondary"
-                      onClick={() => {
+                      <button
+                        className="btn btn-sm btn-secondary"
+                        onClick={() => {
                           setEditingId(notif._id);
                           setAmount(notif.amount);
                           setNote(notif.note);
                           setLabel(notif.label);
                           setOpenInput(true);
-                        }}>
+                        }}
+                      >
                         <MdEdit />
                         Edit
                       </button>
